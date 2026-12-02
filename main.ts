@@ -19,6 +19,11 @@
 //     batch, fully flat about seven hours before the window ends. The exit
 //     plateau is broad — every exit start from bar 1000 to bar 1100 clears
 //     +$42 on the dev window — so the timing is not a knife edge.
+//   - Sweep: after the exit phase, any position left over (an exit slice
+//     the market refused, e.g. a max-slippage rejection) is sold in full
+//     on the next batch, so the bot never leaves a position to the
+//     harness's end-of-window flatten at an unknown price. On the dev
+//     window every exit slice fills, so the sweep never fires there.
 //   - Nothing else: no signal, no stop, no re-entry, no randomness, no
 //     clock. The same orders come out of any replay of the same bars.
 //
@@ -82,6 +87,22 @@ await runBars({
         max_slippage_bps: MAX_SLIPPAGE_BPS,
       };
       return [order];
+    }
+
+    // Sweep: after the exit phase, sell any leftover position in full.
+    // (Never fires when every exit slice filled, as on the dev window.)
+    if (idx >= EXIT_FIRST + EXIT_COUNT) {
+      const held = state.positions.get(SYMBOL);
+      if (held !== undefined && held.qty > 0n) {
+        sellsSent++;
+        const order: SellInput = {
+          side: 'sell',
+          symbol: SYMBOL,
+          qty: held.qty,
+          max_slippage_bps: MAX_SLIPPAGE_BPS,
+        };
+        return [order];
+      }
     }
 
     return [];

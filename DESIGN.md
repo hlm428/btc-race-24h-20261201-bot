@@ -19,6 +19,10 @@ on the published 24h dev window.
 - **Entry:** 10 × $100 buys on batches 0–9.
 - **Exit:** 10 slices of 1/10 of the remaining position on batches
   1020–1029, flat ~7h before the window ends.
+- **Sweep:** after the exit phase, any leftover position (an exit slice
+  the market refused) is sold in full on the next batch, so the bot never
+  leaves a position to the harness's end-of-window flatten. Never fires
+  on the dev window (every exit slice fills).
 - **Dev result:** net PnL **+$44.11**, 20 trades, max drawdown 1.46%,
   fees $0.82 (backtester with the harness's exact integer fill model;
   reproduced by `grade-local` — see below).
